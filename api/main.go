@@ -95,17 +95,18 @@ func SlogMiddleware(baseLogger *slog.Logger) gin.HandlerFunc {
 		}
 		c.Header("X-Correlation-Id", correlationId)
 
-		requestLogger := baseLogger.With(
+		logger := baseLogger.With(
 			slog.String("correlation_id", correlationId),
 		)
-		c.Set(LoggerKey, requestLogger)
+		c.Set(LoggerKey, logger)
 
 		c.Next()
 
 		elapsed := time.Since(start)
 		response_code := strconv.Itoa(c.Writer.Status())
 
-		requestLogger.Info(
+		logger = telemetry.GetLoggerFromContext(c)
+		logger.Info(
 			"Request Completed",
 			slog.String("request.method", c.Request.Method),
 			slog.String("request.path", c.Request.URL.Path),
@@ -117,7 +118,7 @@ func SlogMiddleware(baseLogger *slog.Logger) gin.HandlerFunc {
 
 		if len(c.Errors) > 0 {
 			for _, err := range c.Errors {
-				requestLogger.Error("error", slog.String("error", err.Error()))
+				logger.Error("error", slog.String("error", err.Error()))
 			}
 		}
 	}
