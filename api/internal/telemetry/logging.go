@@ -4,7 +4,11 @@ import (
 	"context"
 	"log/slog"
 	"os"
+
+	"github.com/gin-gonic/gin"
 )
+
+var LoggerContextKey = "context-logger"
 
 var Logger = createGlobalLogger()
 
@@ -18,11 +22,18 @@ func createGlobalLogger() *slog.Logger {
 }
 
 func GetLoggerFromContext(ctx context.Context) *slog.Logger {
-	if ctxLogger := ctx.Value("slog_logger"); ctxLogger != nil {
+	if ctxLogger := ctx.Value(LoggerContextKey); ctxLogger != nil {
 		if logger, ok := ctxLogger.(*slog.Logger); ok {
 			return logger
 		}
 	}
 
 	return Logger
+}
+
+func ConfigureContextLogger(ctx *gin.Context, f func(*slog.Logger) *slog.Logger) *slog.Logger {
+	baseLogger := GetLoggerFromContext(ctx)
+	updatedLogger := f(baseLogger)
+	ctx.Set(LoggerContextKey, updatedLogger)
+	return updatedLogger
 }
